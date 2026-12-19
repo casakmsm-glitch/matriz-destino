@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matriz do destino</title>
+<meta name="description" content="Matriz do destino em branco para preencher à mão. Funciona sem internet.">
+<meta name="theme-color" content="#8A2BA6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0920" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matriz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/*
+  ESTILOS · visual "Astrolábio"
+  De dia: pedra clara e linhas gravadas. À noite: céu índigo com estrelas e pontos que acendem.
+  Telemóvel (menos de 880 px): um separador de cada vez, escolhido no menu inferior.
+  PC (880 px ou mais): octograma à esquerda, edição, lista e ficheiros à direita.
+*/
+@font-face {
+  font-family: 'Unbounded'; font-style: normal; font-weight: 500 800; font-display: swap;
+  src: url(fonts/unbounded.woff2) format('woff2');
+}
+:root {
+  --bg: #E9E5F1;
+  --bg-glow: #F7F3FC;
+  --surface: #FBFAFD;
+  --surface-2: #F1EDF7;
+  --ink: #1A1530;
+  --muted: #514B6E;
+  --line: #8B82AE;
+  --rule: #D6D0E6;
+  --accent: #8A2BA6;
+  --accent-2: #B04BCB;
+  --accent-soft: #F1E1F6;
+  --on-accent: #FFFFFF;
+  --node: #FBFAFD;
+  --node-edge: #2E2850;
+  --glow: rgba(138, 43, 166, .35);
+  --deco: rgba(46, 40, 80, .16);
+  --warn: #B3261E;
+  --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -18px rgba(40, 20, 80, .45);
+  --stars: none;
+  --nav-h: 64px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --display: 'Unbounded', system-ui, sans-serif;
+  color-scheme: light;
+}
+/* Tema escuro: segue o sistema, a não ser que se escolha "claro" no botão do tema. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A0920; --bg-glow: #221A52; --surface: #141236; --surface-2: #1C1946; --ink: #EFEBFF; --muted: #B4AED8;
+    --line: #6E68A6; --rule: #2C2862; --accent: #E294F7; --accent-2: #F6C6FF; --accent-soft: #2F2160; --on-accent: #1B0F33;
+    --node: #141236; --node-edge: #B9B2EC; --glow: rgba(226, 148, 247, .6); --deco: rgba(185, 178, 236, .18); --warn: #FF8A80;
+    --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -20px rgba(0,0,0,.8);
+    --stars: radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 78% 9%, #fff8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 33% 64%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 88% 52%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 30%, #fff5 50%, transparent 51%), radial-gradient(1.5px 1.5px at 6% 86%, #fff7 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 90%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 44% 8%, #fff8 50%, transparent 51%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A0920; --bg-glow: #221A52; --surface: #141236; --surface-2: #1C1946; --ink: #EFEBFF; --muted: #B4AED8;
+  --line: #6E68A6; --rule: #2C2862; --accent: #E294F7; --accent-2: #F6C6FF; --accent-soft: #2F2160; --on-accent: #1B0F33;
+  --node: #141236; --node-edge: #B9B2EC; --glow: rgba(226, 148, 247, .6); --deco: rgba(185, 178, 236, .18); --warn: #FF8A80;
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -20px rgba(0,0,0,.8);
+  --stars: radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 78% 9%, #fff8 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 33% 64%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 88% 52%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 30%, #fff5 50%, transparent 51%), radial-gradient(1.5px 1.5px at 6% 86%, #fff7 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 90%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 44% 8%, #fff8 50%, transparent 51%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink);
+  background: var(--stars), radial-gradient(120% 70% at 50% 0%, var(--bg-glow), var(--bg) 70%) fixed;
+  background-color: var(--bg);
+  font-family: var(--font); font-size: 16px; line-height: 1.45;
+  -webkit-tap-highlight-color: transparent; overflow-x: clip;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- cabeçalho ---------- */
+.top {
+  max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sigil { width: 34px; height: 34px; flex: none; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.35rem; line-height: 1.05; letter-spacing: -0.01em; }
+h1 small { display: block; font-family: var(--font); font-weight: 500; font-size: 0.78rem; letter-spacing: 0; color: var(--muted); margin-top: 3px; }
+h2 { margin: 0; font-family: var(--display); font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+
+/* ---------- grelha principal ---------- */
+.app {
+  max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  padding: 0 max(12px, env(safe-area-inset-right, 0px)) calc(var(--nav-h) + 28px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+.panel {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; box-shadow: var(--shadow);
+}
+#pBoard {
+  padding: 10px 6px 6px; gap: 8px; position: relative; overflow: hidden;
+  background: radial-gradient(closest-side, var(--surface-2), var(--surface) 92%);
+}
+#pBoard .name-row { padding: 0 6px; position: relative; z-index: 1; }
+
+/* Telemóvel: só se vê o separador ativo. */
+@media (max-width: 879px) {
+  .panel { display: none; }
+  .app[data-tab="matriz"] .panel[data-tab="matriz"],
+  .app[data-tab="lista"] .panel[data-tab="lista"],
+  .app[data-tab="ficheiros"] .panel[data-tab="ficheiros"] { display: flex; }
+}
+/* Telemóvel: mais compacto, para o octograma e o teclado caberem no ecrã sem deslizar. */
+@media (max-width: 879px) {
+  .top { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 4px; }
+  h1 { font-size: 1.08rem; } h1 small { display: none; } .sigil { width: 28px; height: 28px; }
+  .app { gap: 10px; }
+  .app #pBoard { padding: 6px; gap: 6px; }
+  .app #pBoard .name-row { padding: 0; }
+  .app #pEdit { padding: 10px; gap: 10px; }
+  .app .keypad { gap: 5px; }
+  .app .key { min-height: 44px; }
+  .app #val { height: 44px; font-size: 1.35rem; }
+}
+/* PC: tudo visível, octograma fixo à esquerda. */
+@media (min-width: 880px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) 380px; align-items: start; padding-bottom: 32px;
+    grid-template-areas: "board edit" "board list" "board files";
+  }
+  #pBoard { grid-area: board; position: sticky; top: 12px; padding: 16px 14px 14px; }
+  #pEdit { grid-area: edit; } #pList { grid-area: list; } #pFiles { grid-area: files; }
+  .nav { display: none !important; }
+  .list { max-height: 340px; overflow: auto; }
+}
+
+/* ---------- octograma ---------- */
+#dia { display: block; width: 100%; height: auto; max-width: 660px; margin: 0 auto; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; overflow: visible; }
+.deco { fill: none; stroke: var(--deco); pointer-events: none; }
+.deco .tk { stroke-width: 1; }
+.deco .rg { stroke-width: 1; }
+.ln { fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.node { outline: none; }
+.node .dot { fill: var(--node); stroke: var(--node-edge); stroke-width: 1.6; transition: fill .2s, stroke .2s; }
+.node .halo { fill: var(--glow); opacity: 0; transition: opacity .25s; }
+.node.filled .dot { fill: url(#gem); stroke: var(--accent); }
+.node.filled .halo { opacity: 1; }
+.node.invalid .dot { fill: var(--warn); stroke: var(--warn); }
+.node:focus-visible .dot { stroke: var(--ink); stroke-width: 3.2; }
+.node text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node .val { font-family: var(--display); font-weight: 700; font-size: 12.5px; fill: var(--on-accent); }
+.node .idx { font-family: var(--font); font-weight: 600; font-size: 10px; fill: var(--muted); }
+.ring { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 4 3.3; pointer-events: none; }
+.ring-wrap { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ring { animation: spin 9s linear infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .node.pop .dot { animation: pop .35s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+}
+
+/* ---------- controlos ---------- */
+label.f { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+input[type="text"], input[type="search"], select, .btn {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 9px 12px;
+}
+input[type="text"], input[type="search"], select { width: 100%; }
+#name { font-weight: 600; background: transparent; }
+input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
+.btn { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .08s, border-color .15s; }
+.btn:hover { border-color: var(--ink); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent) 60%); border-color: var(--accent); color: var(--on-accent); }
+.btn[data-armed] { border-color: var(--warn); color: var(--warn); background: var(--surface); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn[hidden] { display: none; }
+.icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; flex: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > * { flex: 1 1 auto; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 0.95rem; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex: none; }
+.note { margin: 0; font-size: 0.86rem; color: var(--muted); }
+.note.warn { color: var(--warn); font-weight: 600; }
+
+/* ---------- editor do ponto ---------- */
+.ed-row { display: flex; align-items: center; gap: 8px; }
+.ed-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ed-title { font-family: var(--display); font-weight: 600; font-size: 0.98rem; }
+.ed-title #edN { color: var(--accent); }
+.ed-loc { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#val {
+  width: 3.2em; min-width: 0; height: 52px; padding: 0; text-align: center; font-family: var(--display); font-size: 1.5rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; border-radius: 14px; flex: none; background: var(--surface-2); border-color: var(--rule);
+}
+#val:focus { border-color: var(--accent); }
+#val[aria-invalid="true"] { border-color: var(--warn); color: var(--warn); }
+.keypad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.key {
+  min-height: 46px; min-width: 44px; padding: 0; border-radius: 12px; border: 1px solid var(--rule); border-bottom-width: 3px;
+  background: var(--surface-2); color: var(--ink); font-family: var(--display); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: transform .08s, background .15s;
+}
+.key:hover { border-color: var(--line); }
+.key:active { transform: translateY(2px); border-bottom-width: 1px; }
+.key[aria-pressed="true"] { background: linear-gradient(180deg, var(--accent-2), var(--accent) 65%); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 18px -4px var(--glow); }
+.key.del { grid-column: span 2; font-family: var(--font); font-size: 0.95rem; }
+.prog { display: flex; flex-direction: column; gap: 6px; }
+.bar { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px var(--glow); }
+.prog-txt { font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- lista de matrizes ---------- */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.item {
+  width: 100%; min-height: 54px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 9px 14px; cursor: pointer;
+}
+.item:hover { border-color: var(--line); }
+.item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.item .nm { font-weight: 700; overflow-wrap: anywhere; }
+.item .meta { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); font-size: 0.9rem; padding: 6px 2px; }
+.cur { font-size: 0.9rem; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.cur b { color: var(--ink); }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2px 0; width: 100%; }
+
+/* ---------- menu inferior (telemóvel) ---------- */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border-top: 1px solid var(--rule);
+  padding-bottom: env(safe-area-inset-bottom, 0px); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.nav button {
+  flex: 1; min-height: var(--nav-h); border: 0; background: none; color: var(--muted); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font: inherit; font-size: 0.78rem; font-weight: 700; position: relative;
+}
+.nav button[aria-current="page"] { color: var(--accent); }
+.nav button[aria-current="page"] svg { filter: drop-shadow(0 0 6px var(--glow)); }
+.nav button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); box-shadow: 0 0 10px var(--glow); }
+
+/* ---------- aviso flutuante e janela de importação ---------- */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; max-width: min(520px, calc(100% - 24px)); width: max-content;
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 0.95rem;
+}
+.toast[hidden] { display: none; }
+.toast button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+/* No telemóvel o aviso aparece em cima, para não tapar o teclado de números. */
+@media (max-width: 879px) { .toast { bottom: auto; top: calc(8px + env(safe-area-inset-top, 0px)); } }
+@media (min-width: 880px) { .toast { bottom: 20px; } }
+dialog {
+  border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); color: var(--ink);
+  padding: 20px; width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(10, 8, 30, .6); }
+dialog h3 { margin: 0 0 10px; font-family: var(--display); font-size: 1.1rem; }
+dialog ul { margin: 0 0 12px; padding-left: 20px; }
+dialog li { margin: 3px 0; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) { .bar > i { transition: width .3s ease; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="sigil" viewBox="-12 -12 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="-7" y="-7" width="14" height="14"/><path d="M0-10 10 0 0 10-10 0z"/><path d="M-7-7 7 7M7-7-7 7M0-10v20M-10 0h20"/></g><circle r="2" fill="currentColor"/></svg>
+    <h1>Matriz do destino<small>Preenche à mão, ponto a ponto</small></h1>
+  </div>
+  <button class="btn icon" id="theme" type="button" aria-label="Tema: automático" title="Mudar tema"></button>
+</header>
+
+<main class="app" id="app" data-tab="matriz">
+
+  <!-- Octograma e nome da matriz -->
+  <section class="panel" id="pBoard" data-tab="matriz" aria-label="Octograma">
+    <div class="name-row">
+      <label class="sr-only" for="name">Nome da matriz</label>
+      <input id="name" type="text" maxlength="60" autocomplete="off" placeholder="Nome (ex.: Maria, 14/03/1990)">
+    </div>
+    <svg id="dia" viewBox="-255 -255 510 510" role="group" aria-label="Octograma com 30 pontos. Toca num ponto para o escolher."></svg>
+  </section>
+
+  <!-- Edição do ponto selecionado -->
+  <section class="panel" id="pEdit" data-tab="matriz" aria-label="Edição do ponto">
+    <div class="ed-row">
+      <button class="btn icon" id="prev" type="button" aria-label="Ponto anterior"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="ed-mid">
+        <span class="ed-title">Ponto <span id="edN">1</span> de 30</span>
+        <span class="ed-loc" id="edLoc"></span>
+      </div>
+      <input id="val" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Valor do ponto selecionado" aria-describedby="hint">
+      <button class="btn icon" id="next" type="button" aria-label="Ponto seguinte"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="keypad" id="keypad" role="group" aria-label="Escolher o número do ponto"></div>
+    <p class="note" id="hint"></p>
+    <div class="prog">
+      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+      <div class="prog-txt" id="progTxt"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="auto"> Passar ao ponto seguinte depois de escolher</label>
+    <label class="check"><input type="checkbox" id="showIdx"> Mostrar a ordem dos pontos vazios</label>
+    <div class="row"><button class="btn" id="clear" type="button">Limpar valores desta matriz</button></div>
+  </section>
+
+  <!-- Lista de matrizes guardadas -->
+  <section class="panel" id="pList" data-tab="lista" aria-label="Matrizes guardadas">
+    <h2>Matrizes</h2>
+    <div class="row">
+      <label class="sr-only" for="search">Pesquisar por nome</label>
+      <input id="search" type="search" placeholder="Pesquisar por nome" autocomplete="off" style="flex: 3 1 160px">
+      <button class="btn primary" id="new" type="button" style="flex: 1 0 auto">Nova</button>
+    </div>
+    <ul class="list" id="list" aria-label="Lista de matrizes"></ul>
+    <hr>
+    <p class="cur">Matriz aberta: <b id="curName"></b></p>
+    <div class="row">
+      <button class="btn" id="dup" type="button">Duplicar</button>
+      <button class="btn" id="del" type="button">Apagar</button>
+    </div>
+  </section>
+
+  <!-- Exportar imagem, cópia de segurança e restauro -->
+  <section class="panel" id="pFiles" data-tab="ficheiros" aria-label="Ficheiros">
+    <h2>Imagem a preto e branco</h2>
+    <label class="f" for="res">Resolução do PNG
+      <select id="res">
+        <option value="1000">Média, 1000 px de largura</option>
+        <option value="2000">Alta, 2000 px de largura</option>
+        <option value="4000">Muito alta, 4000 px de largura</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="withName"> Incluir o nome na imagem</label>
+    <div class="row">
+      <button class="btn primary" id="png" type="button">Transferir PNG</button>
+      <button class="btn" id="svg" type="button">Transferir SVG</button>
+    </div>
+    <hr>
+    <h2>Cópia de segurança</h2>
+    <p class="note">Guarda todas as matrizes num ficheiro JSON. Para passar para outro aparelho, transfere a cópia aqui e importa-a lá. Importar junta as matrizes e nunca apaga nada sem perguntar.</p>
+    <div class="row">
+      <button class="btn" id="backup" type="button">Transferir cópia (JSON)</button>
+      <button class="btn" id="import" type="button">Importar cópia</button>
+    </div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button class="btn" id="undoImport" type="button" hidden>Desfazer a última importação</button>
+    <p class="note" id="where"></p>
+  </section>
+</main>
+
+<!-- Menu inferior: só aparece no telemóvel -->
+<nav class="nav" aria-label="Secções">
+  <button type="button" data-go="matriz" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Matriz</button>
+  <button type="button" data-go="lista"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Lista</button>
+  <button type="button" data-go="ficheiros"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ficheiros</button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="toastBtn" hidden></button></div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <h3 id="dlgTitle">Importar cópia</h3>
+  <div id="dlgBody"></div>
+  <div class="dlg-actions">
+    <button class="btn" type="button" id="dlgCancel">Cancelar</button>
+    <button class="btn primary" type="button" id="dlgOk">Importar</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     CONSTANTES
+     ========================================================= */
+  const N = 30;            // número de pontos
+  const MAXV = 22;         // valor máximo válido (o mínimo é 1)
+  const MAXM = 1000;       // limite de matrizes guardadas
+  const KEY = 'matriz-destino-v2';                 // dados atuais
+  const KEY_V1 = 'matriz-destino-v1';              // dados da versão antiga (só leitura)
+  const KEY_PREFS = 'matriz-destino-prefs';        // preferências (tema, exportação...)
+  const KEY_UNDO = 'matriz-destino-antes-importar';// estado guardado antes da última importação
+  const ID_RE = /^m[a-z0-9]{1,40}$/;
+  const $ = (id) => document.getElementById(id);
+  const f2 = (n) => Math.round(n * 100) / 100;
+
+  /* =========================================================
+     GEOMETRIA (não mexer: é a estrutura da matriz)
+     Quadrado de meio-lado S, quadrado rodado com meia-diagonal D = S·√2.
+     8 direções com 3 pontos cada (raios D, (S+D)/2, S) e 6 pontos extra.
+     ========================================================= */
+  const S = 165, D = S * Math.SQRT2, R = [D, (S + D) / 2, S];
+  const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const DIRN = ['topo', 'canto sup. direito', 'direita', 'canto inf. direito', 'fundo', 'canto inf. esquerdo', 'esquerda', 'canto sup. esquerdo'];
+  const RINGN = ['exterior', 'intermédio', 'interior'];
+  const PTS = [null], LOC = [null];   // índice 0 vazio: os pontos contam de 1 a 30
+  DIRS.forEach((d, di) => {
+    const k = (d[0] && d[1]) ? Math.SQRT1_2 : 1;
+    R.forEach((r, ri) => {
+      PTS.push({ x: f2(d[0] * k * r), y: f2(d[1] * k * r) });
+      LOC.push(DIRN[di] + ' · ' + RINGN[ri]);
+    });
+  });
+  PTS.push({ x: 0, y: -S / 2 });            LOC.push('topo · junto ao centro');
+  PTS.push({ x: -S / 2, y: 0 });            LOC.push('esquerda · junto ao centro');
+  PTS.push({ x: S * 0.25, y: S * 0.75 });   LOC.push('linha fundo-direita · 1.º ponto');
+  PTS.push({ x: S * 0.5, y: S * 0.5 });     LOC.push('linha fundo-direita · meio');
+  PTS.push({ x: S * 0.75, y: S * 0.25 });   LOC.push('linha fundo-direita · 3.º ponto');
+  PTS.push({ x: 0, y: 0 });                 LOC.push('centro');
+
+  function ln(a, x1, y1, x2, y2) { return '<line ' + a + ' x1="' + f2(x1) + '" y1="' + f2(y1) + '" x2="' + f2(x2) + '" y2="' + f2(y2) + '"/>'; }
+  // Linhas: os dois quadrados, as diagonais do quadrado, os eixos e a linha do fundo até à direita.
+  function geom(a) {
+    return '<polygon ' + a + ' points="' + (-S) + ',' + (-S) + ' ' + S + ',' + (-S) + ' ' + S + ',' + S + ' ' + (-S) + ',' + S + '"/>' +
+      '<polygon ' + a + ' points="0,' + f2(-D) + ' ' + f2(D) + ',0 0,' + f2(D) + ' ' + f2(-D) + ',0"/>' +
+      ln(a, -S, -S, S, S) + ln(a, S, -S, -S, S) + ln(a, 0, -D, 0, D) + ln(a, -D, 0, D, 0) + ln(a, 0, S, S, 0);
+  }
+
+  /* =========================================================
+     DADOS
+     Cada matriz: { id, name, vals: {1: 7, 2: 15, ...}, created, updated }
+     Uma matriz apagada fica só como marca: { id, deleted, updated }.
+     A marca serve para que, ao importar uma cópia antiga, se saiba
+     que foi apagada de propósito (e se pergunte antes de a recuperar).
+     ========================================================= */
+  let db = { activeId: null, matrices: {} };
+  let sel = 1;                  // ponto selecionado (1 a 30)
+  let prefs = { theme: 'auto', auto: true, showIdx: false, res: 2000, withName: true, tab: 'matriz' };
+  const finePointer = window.matchMedia('(pointer: fine)').matches; // rato no PC
+
+  const now = () => Date.now();
+  const isLive = (m) => !!m && !m.deleted;
+  const cur = () => db.matrices[db.activeId];
+  const num = (x) => { x = Number(x); return Number.isFinite(x) && x > 0 ? Math.floor(x) : 0; };
+  function newId() { return 'm' + now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function liveList() { return Object.values(db.matrices).filter(isLive).sort((a, b) => b.updated - a.updated); }
+  function countLive() { return liveList().length; }
+  function filledCount(m) { return Object.keys(m.vals).length; }
+
+  function addMatrix(name, vals) {
+    const t = now(), id = newId();
+    db.matrices[id] = { id, name: name || '', vals: vals || {}, created: t, updated: t };
+    db.activeId = id;
+    return db.matrices[id];
+  }
+  function touch(m) { m.updated = Math.max(now(), (m.updated || 0) + 1); }
+
+  // Valida uma matriz vinda do armazenamento ou de um ficheiro. Ignora o que não for válido.
+  function cleanMatrix(id, m) {
+    if (typeof id !== 'string' || !ID_RE.test(id) || !m || typeof m !== 'object') return null;
+    const updated = num(m.updated);
+    if (m.deleted) { const del = num(m.deleted) || updated || 1; return { id, deleted: del, updated: Math.max(updated, del) }; }
+    const vals = {};
+    if (m.vals && typeof m.vals === 'object') {
+      for (let i = 1; i <= N; i++) { const v = m.vals[i]; if (Number.isInteger(v) && v >= 0 && v <= 99) vals[i] = v; }
+    }
+    return { id, name: typeof m.name === 'string' ? m.name.slice(0, 60) : '', vals, created: num(m.created) || updated, updated };
+  }
+  // Aceita o formato novo (lista) e o antigo da versão 1 (objeto com "order").
+  function cleanDb(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.matrices || typeof raw.matrices !== 'object') return null;
+    const pairs = Array.isArray(raw.matrices)
+      ? raw.matrices.map((m) => [m && m.id, m])
+      : Object.keys(raw.matrices).map((k) => [k, raw.matrices[k]]);
+    const out = { activeId: null, matrices: {} };
+    let n = 0;
+    for (const [id, m] of pairs) {
+      if (n >= MAXM * 2) break;
+      if (typeof id !== 'string' || Object.prototype.hasOwnProperty.call(out.matrices, id)) continue;
+      const c = cleanMatrix(id, m);
+      if (c) { out.matrices[id] = c; n++; }
+    }
+    if (!n) return null;
+    out.activeId = isLive(out.matrices[raw.activeId]) ? raw.activeId : null;
+    return out;
+  }
+  function serialize(extra) {
+    return Object.assign({ app: 'matriz-destino', v: 2, activeId: db.activeId, matrices: Object.values(db.matrices) }, extra || {});
+  }
+  function ensureActive() {
+    if (isLive(cur())) return;
+    const l = liveList();
+    if (l.length) db.activeId = l[0].id; else addMatrix();
+  }
+
+  /* ---------- gravação no aparelho ---------- */
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 400);
+  }
+  function flush() {
+    clearTimeout(saveTimer); saveTimer = null;
+    try { localStorage.setItem(KEY, JSON.stringify(serialize())); }
+    catch (e) { toast('Não foi possível guardar neste aparelho. Transfere uma cópia de segurança já.'); }
+  }
+  function savePrefs() { try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); } catch (e) {} }
+  // Garante que nada fica por gravar ao fechar ou mudar de app.
+  window.addEventListener('pagehide', () => { if (saveTimer) flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) flush(); });
+
+  function readJson(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function load() {
+    let d = cleanDb(readJson(KEY));
+    if (!d) d = cleanDb(readJson(KEY_V1));   // migração: lê a versão antiga, sem a apagar
+    db = d || { activeId: null, matrices: {} };
+    ensureActive();
+    const p = readJson(KEY_PREFS);
+    if (p && typeof p === 'object') {
+      if (['auto', 'light', 'dark'].includes(p.theme)) prefs.theme = p.theme;
+      if (typeof p.auto === 'boolean') prefs.auto = p.auto;
+      if (typeof p.showIdx === 'boolean') prefs.showIdx = p.showIdx;
+      if ([1000, 2000, 4000].includes(p.res)) prefs.res = p.res;
+      if (typeof p.withName === 'boolean') prefs.withName = p.withName;
+      if (['matriz', 'lista', 'ficheiros'].includes(p.tab)) prefs.tab = p.tab;
+    }
+  }
+
+  /* =========================================================
+     DESENHO DO OCTOGRAMA
+     ========================================================= */
+  const svg = $('dia'), nodeEls = [null];
+  let ringEl;
+  (function build() {
+    // Decoração do astrolábio (só no ecrã; a exportação continua só com a matriz).
+    let ticks = '';
+    for (let a = 0; a < 360; a += 7.5) {
+      const r1 = a % 45 === 0 ? 240 : 246, r2 = 252, t = a * Math.PI / 180;
+      ticks += 'M' + f2(Math.sin(t) * r1) + ' ' + f2(-Math.cos(t) * r1) + 'L' + f2(Math.sin(t) * r2) + ' ' + f2(-Math.cos(t) * r2);
+    }
+    let h = '<defs><radialGradient id="gem" cx="35%" cy="30%" r="75%">' +
+      '<stop offset="0" style="stop-color:var(--accent-2)"/><stop offset=".55" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent)"/></radialGradient>' +
+      '<radialGradient id="haloG"><stop offset=".45" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<mask id="haloM"><circle r="26" fill="url(#haloG)"/></mask></defs>' +
+      '<g class="deco" aria-hidden="true"><circle class="rg" r="252"/><circle class="rg" r="200" stroke-dasharray="1 6"/><path class="tk" d="' + ticks + '"/></g>' +
+      '<g>' + geom('class="ln"') + '</g><g>';
+    for (let i = 1; i <= N; i++) {
+      h += '<g class="node" data-i="' + i + '" transform="translate(' + PTS[i].x + ' ' + PTS[i].y + ')" role="button" tabindex="-1">' +
+        '<circle class="halo" r="26" mask="url(#haloM)"/><circle class="dot" r="14"/><text class="val"></text><text class="idx"></text></g>';
+    }
+    h += '</g><g class="ring-wrap"><circle class="ring" r="19"/></g>';
+    svg.innerHTML = h;
+    svg.querySelectorAll('.node').forEach((g) => nodeEls.push({ g, val: g.querySelector('.val'), idx: g.querySelector('.idx') }));
+    ringEl = svg.querySelector('.ring-wrap');
+  })();
+
+  // Teclado de números 1 a 22 (evita o teclado do telemóvel tapar o octograma).
+  const keypad = $('keypad'), keyEls = [null];
+  (function buildKeypad() {
+    for (let v = 1; v <= MAXV; v++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'key'; b.textContent = String(v); b.dataset.k = String(v);
+      b.setAttribute('aria-pressed', 'false');
+      keypad.appendChild(b); keyEls.push(b);
+    }
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'key del'; del.dataset.k = 'del'; del.textContent = 'Apagar';
+    del.setAttribute('aria-label', 'Apagar o valor deste ponto');
+    keypad.appendChild(del);
+  })();
+
+  const inp = $('val'), hint = $('hint');
+  const valid = (v) => v >= 1 && v <= MAXV;
+
+  function paint() {
+    const m = cur();
+    for (let i = 1; i <= N; i++) {
+      const o = nodeEls[i], v = m.vals[i], has = v !== undefined;
+      o.g.classList.toggle('filled', has && valid(v));
+      o.g.classList.toggle('invalid', has && !valid(v));
+      o.g.setAttribute('tabindex', i === sel ? '0' : '-1');
+      o.g.setAttribute('aria-label', 'Ponto ' + i + ', ' + LOC[i] + ': ' + (has ? v : 'vazio'));
+      o.val.textContent = has ? String(v) : '';
+      o.idx.textContent = (!has && prefs.showIdx) ? String(i) : '';
+    }
+    ringEl.setAttribute('transform', 'translate(' + PTS[sel].x + ' ' + PTS[sel].y + ')');
+  }
+  function info() {
+    const m = cur();
+    let filled = 0, bad = 0;
+    for (let i = 1; i <= N; i++) { const v = m.vals[i]; if (v !== undefined) { filled++; if (!valid(v)) bad++; } }
+    $('progTxt').textContent = filled + ' de ' + N + ' pontos preenchidos' + (bad ? ' · ' + bad + ' fora do intervalo' : '');
+    $('barFill').style.width = (filled / N * 100) + '%';
+    const v = m.vals[sel], isBad = v !== undefined && !valid(v);
+    hint.textContent = isBad ? 'Esse número está fora do intervalo. Usa um valor de 1 a 22.'
+      : (finePointer ? 'Escreve de 1 a 22 ou escolhe abaixo. Enter passa ao ponto seguinte; Shift+Enter volta atrás.' : 'Escolhe um número de 1 a 22.');
+    hint.classList.toggle('warn', isBad);
+    inp.setAttribute('aria-invalid', isBad ? 'true' : 'false');
+    $('edN').textContent = sel; $('edLoc').textContent = LOC[sel];
+    for (let k = 1; k <= MAXV; k++) keyEls[k].setAttribute('aria-pressed', v === k ? 'true' : 'false');
+  }
+  function normalize(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function fmtDate(t) {
+    if (!t) return '';
+    const d = new Date(t), p = (n) => String(n).padStart(2, '0');
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function renderList() {
+    const q = normalize($('search').value.trim()), ul = $('list');
+    ul.textContent = '';
+    const items = liveList().filter((m) => !q || normalize(m.name).includes(q));
+    items.forEach((m) => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'item'; b.dataset.id = m.id;
+      if (m.id === db.activeId) b.setAttribute('aria-current', 'true');
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = m.name.trim() || 'Sem nome';
+      const meta = document.createElement('span'); meta.className = 'meta';
+      meta.textContent = filledCount(m) + '/' + N + ' pontos · alterada ' + fmtDate(m.updated);
+      b.append(nm, meta); li.appendChild(b); ul.appendChild(li);
+    });
+    if (!items.length) {
+      const li = document.createElement('li'); li.className = 'empty';
+      li.textContent = q ? 'Nenhuma matriz com esse nome.' : 'Ainda não há matrizes.';
+      ul.appendChild(li);
+    }
+    $('curName').textContent = cur().name.trim() || 'Sem nome';
+    $('new').disabled = $('dup').disabled = countLive() >= MAXM;
+  }
+  function renderAll() {
+    $('name').value = cur().name;
+    const v = cur().vals[sel]; inp.value = v === undefined ? '' : String(v);
+    paint(); info(); renderList();
+  }
+  function selectPoint(i, focusInput) {
+    sel = ((i - 1 + N) % N) + 1;
+    const v = cur().vals[sel];
+    inp.value = v === undefined ? '' : String(v);
+    paint(); info();
+    if (focusInput) { inp.focus(); inp.select(); }
+  }
+  // Muda o valor do ponto selecionado (undefined apaga).
+  function setValue(v) {
+    const m = cur();
+    if (v === undefined) delete m.vals[sel]; else m.vals[sel] = v;
+    touch(m); paint(); info(); renderList(); save();
+    if (v !== undefined) { const g = nodeEls[sel].g; g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); }
+  }
+
+  /* =========================================================
+     AVISO FLUTUANTE (com botão opcional, por exemplo "Anular")
+     ========================================================= */
+  let toastTimer = null, toastFn = null;
+  function toast(msg, actionLabel, fn, ms) {
+    $('toastMsg').textContent = msg;
+    const b = $('toastBtn');
+    toastFn = fn || null; b.hidden = !fn; b.textContent = actionLabel || '';
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; toastFn = null; }, ms || (fn ? 10000 : 3500));
+  }
+  $('toastBtn').addEventListener('click', () => { const f = toastFn; $('toast').hidden = true; toastFn = null; if (f) f(); });
+
+  // Botão que pede um segundo toque para confirmar (evita apagar sem querer).
+  function arm(btn, armedText, fn) {
+    const base = btn.textContent; let t = null;
+    btn.addEventListener('click', () => {
+      if (btn.hasAttribute('data-armed')) { clearTimeout(t); btn.removeAttribute('data-armed'); btn.textContent = base; fn(); return; }
+      btn.setAttribute('data-armed', '1'); btn.textContent = armedText;
+      t = setTimeout(() => { btn.removeAttribute('data-armed'); btn.textContent = base; }, 4000);
+    });
+  }
+
+  /* =========================================================
+     EXPORTAR IMAGEM (preto e branco)
+     ========================================================= */
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function slug(s) {
+    const t = normalize(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return 'matriz-do-destino' + (t ? '-' + t : '');
+  }
+  // Gera o SVG final. width: largura em píxeis; withName: incluir o nome por cima.
+  function exportSvg(m, width, withName) {
+    const nm = withName ? m.name.trim() : '';
+    const top = nm ? -290 : -258, h = 255 - top, W = width, H = Math.round(W * h / 510);
+    const font = 'Helvetica, Arial, sans-serif';
+    let o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="-255 ' + top + ' 510 ' + h + '">';
+    o += '<rect x="-255" y="' + top + '" width="510" height="' + h + '" fill="#ffffff"/>';
+    if (nm) o += '<text x="0" y="-262" text-anchor="middle" font-family="' + font + '" font-size="17" font-weight="700" fill="#000000">' + esc(nm) + '</text>';
+    o += geom('fill="none" stroke="#000000" stroke-width="1.4" stroke-linejoin="round"');
+    for (let i = 1; i <= N; i++) {
+      const v = m.vals[i];
+      o += '<circle cx="' + PTS[i].x + '" cy="' + PTS[i].y + '" r="14" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>';
+      if (v !== undefined) o += '<text x="' + PTS[i].x + '" y="' + PTS[i].y + '" text-anchor="middle" dominant-baseline="central" font-family="' + font + '" font-size="14" font-weight="700" fill="#000000">' + v + '</text>';
+    }
+    return { svg: o + '</svg>', w: W, h: H };
+  }
+  function svgToPng(e) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = e.w; c.height = e.h;
+        const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, e.w, e.h); x.drawImage(img, 0, 0, e.w, e.h);
+        c.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png');
+      };
+      img.onerror = () => rej(new Error('img'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(e.svg);
+    });
+  }
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function anchorSave(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
+  // No iPhone, "transferir" não funciona bem: usa-se a folha de partilha.
+  async function deliver(blob, name) {
+    let file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (x) {}
+    if (isIOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    anchorSave(blob, name);
+    toast('Transferido: ' + name);
+  }
+  async function exportImage(kind) {
+    try {
+      const m = cur(), e = exportSvg(m, prefs.res, prefs.withName), base = slug(m.name);
+      if (kind === 'png') await deliver(await svgToPng(e), base + '.png');
+      else await deliver(new Blob([e.svg], { type: 'image/svg+xml' }), base + '.svg');
+    } catch (err) { toast('Não foi possível gerar o ficheiro.'); }
+  }
+
+  /* =========================================================
+     CÓPIA DE SEGURANÇA E IMPORTAÇÃO
+     Regras da importação (nunca se perde nada sem confirmação):
+     - matriz nova no ficheiro: é acrescentada;
+     - igual nos dois lados: fica como está;
+     - diferente: fica a versão alterada mais recentemente;
+     - apagada aqui mas presente no ficheiro: pergunta-se (por omissão recupera);
+     - apagada no ficheiro mas presente aqui: pergunta-se (por omissão mantém).
+     Antes de importar guarda-se o estado atual, para se poder desfazer.
+     ========================================================= */
+  function today() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function backup() {
+    flush();
+    const blob = new Blob([JSON.stringify(serialize({ exported: now() }), null, 1)], { type: 'application/json' });
+    deliver(blob, 'matriz-destino-copia-' + today() + '.json');
+  }
+  function sameContent(a, b) {
+    if (a.name !== b.name) return false;
+    for (let i = 1; i <= N; i++) if (a.vals[i] !== b.vals[i]) return false;
+    return true;
+  }
+  function planImport(inc) {
+    const p = { add: [], update: [], same: 0, keptLocal: 0, restore: [], remove: [] };
+    Object.values(inc.matrices).forEach((m) => {
+      const l = db.matrices[m.id];
+      if (m.deleted) { if (isLive(l) && m.deleted > l.updated) p.remove.push(m); return; }
+      if (!l) p.add.push(m);
+      else if (l.deleted) p.restore.push(m);
+      else if (sameContent(l, m)) p.same++;
+      else if (m.updated > l.updated) p.update.push(m);
+      else p.keptLocal++;
+    });
+    return p;
+  }
+  let pending = null;   // importação à espera de confirmação
+  function li(text) { const e = document.createElement('li'); e.textContent = text; return e; }
+  function checkRow(id, text, checked) {
+    const l = document.createElement('label'); l.className = 'check';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.id = id; c.checked = checked;
+    l.append(c, document.createTextNode(' ' + text)); return l;
+  }
+  function showImport(p) {
+    const body = $('dlgBody'); body.textContent = '';
+    const ul = document.createElement('ul');
+    ul.appendChild(li(p.add.length + ' matriz(es) nova(s) a acrescentar'));
+    ul.appendChild(li(p.update.length + ' a atualizar (a versão do ficheiro é mais recente)'));
+    ul.appendChild(li(p.keptLocal + ' mantida(s) como estão aqui (a versão daqui é mais recente)'));
+    ul.appendChild(li(p.same + ' igual(is) nos dois lados'));
+    body.appendChild(ul);
+    if (p.restore.length) body.appendChild(checkRow('optRestore', 'Recuperar ' + p.restore.length + ' matriz(es) que apagaste neste aparelho', true));
+    if (p.remove.length) body.appendChild(checkRow('optRemove', 'Apagar aqui ' + p.remove.length + ' matriz(es) que foram apagadas no outro aparelho', false));
+    const n = document.createElement('p'); n.className = 'note';
+    n.textContent = 'Podes desfazer a importação logo a seguir.';
+    body.appendChild(n);
+    const nothing = !p.add.length && !p.update.length && !p.restore.length && !p.remove.length;
+    $('dlgOk').disabled = nothing;
+    if (nothing) n.textContent = 'Não há nada de novo para importar.';
+    $('dlg').showModal();
+  }
+  function applyImport(p) {
+    try { localStorage.setItem(KEY_UNDO, JSON.stringify(serialize({ saved: now() }))); } catch (e) {}
+    const restore = $('optRestore') ? $('optRestore').checked : false;
+    const remove = $('optRemove') ? $('optRemove').checked : false;
+    // Retira as matrizes completamente vazias (sem nome nem valores): não têm dados a perder.
+    Object.values(db.matrices).forEach((m) => { if (isLive(m) && !m.name.trim() && !filledCount(m)) delete db.matrices[m.id]; });
+    let added = 0, skipped = 0;
+    const put = (m) => { if (countLive() >= MAXM && !isLive(db.matrices[m.id])) { skipped++; return; } db.matrices[m.id] = JSON.parse(JSON.stringify(m)); added++; };
+    p.add.forEach(put); p.update.forEach(put);
+    if (restore) p.restore.forEach(put);
+    if (remove) p.remove.forEach((m) => { db.matrices[m.id] = { id: m.id, deleted: m.deleted, updated: m.deleted }; });
+    ensureActive(); flush(); sel = 1; renderAll();
+    $('undoImport').hidden = false;
+    toast('Importação concluída: ' + added + ' matriz(es) recebida(s)' + (skipped ? ', ' + skipped + ' acima do limite' : '') + '.', 'Desfazer', undoImport);
+  }
+  function undoImport() {
+    const d = cleanDb(readJson(KEY_UNDO));
+    if (!d) { toast('Não há importação para desfazer.'); return; }
+    db = d; ensureActive(); flush(); sel = 1; renderAll();
+    try { localStorage.removeItem(KEY_UNDO); } catch (e) {}
+    $('undoImport').hidden = true;
+    toast('Importação desfeita.');
+  }
+  $('import').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async () => {
+    const f = $('file').files[0]; $('file').value = '';
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { toast('Ficheiro demasiado grande para ser uma cópia desta app.'); return; }
+    let inc = null;
+    try { inc = cleanDb(JSON.parse(await f.text())); } catch (e) {}
+    if (!inc) { toast('Este ficheiro não é uma cópia válida da Matriz do destino.'); return; }
+    pending = planImport(inc);
+    showImport(pending);
+  });
+  $('dlgCancel').addEventListener('click', () => { $('dlg').close(); pending = null; });
+  $('dlgOk').addEventListener('click', () => { const p = pending; pending = null; $('dlg').close(); if (p) applyImport(p); });
+  arm($('undoImport'), 'Confirmar: desfazer importação', undoImport);
+
+  /* =========================================================
+     EVENTOS DA EDIÇÃO
+     ========================================================= */
+  // Toque ou clique: escolhe o ponto mais próximo (área de toque maior que o círculo).
+  svg.addEventListener('click', (e) => {
+    const ctm = svg.getScreenCTM(); if (!ctm) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    let best = 0, bd = Infinity;
+    for (let i = 1; i <= N; i++) { const d = Math.hypot(PTS[i].x - pt.x, PTS[i].y - pt.y); if (d < bd) { bd = d; best = i; } }
+    if (best && bd <= 34) selectPoint(best, finePointer);
+  });
+  // Teclado no octograma: Tab chega ao ponto, setas mudam, Enter vai para o valor.
+  svg.addEventListener('keydown', (e) => {
+    const g = e.target.closest && e.target.closest('.node'); if (!g) return;
+    const i = +g.getAttribute('data-i');
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPoint(i, true); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); selectPoint(i + 1, false); nodeEls[sel].g.focus(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); selectPoint(i - 1, false); nodeEls[sel].g.focus(); }
+  });
+  // Escrever o número. Com "passar ao seguinte" ligado, avança quando o número já não pode crescer
+  // (dois dígitos, ou um dígito de 3 a 9). Para 1 e 2 sozinhos, carrega em Enter.
+  // Só avança ao escrever; ao apagar ou corrigir (tecla de apagar) fica no mesmo ponto.
+  inp.addEventListener('input', (e) => {
+    const t = inp.value.replace(/\D/g, '').slice(0, 2);
+    if (inp.value !== t) inp.value = t;
+    setValue(t === '' ? undefined : parseInt(t, 10));
+    const v = parseInt(t, 10), typing = !e.inputType || e.inputType.indexOf('insert') === 0;
+    if (prefs.auto && typing && t !== '' && valid(v) && (t.length === 2 || v >= 3)) selectPoint(sel + 1, true);
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); selectPoint(sel + (e.shiftKey ? -1 : 1), true); }
+  });
+  keypad.addEventListener('click', (e) => {
+    const b = e.target.closest('.key'); if (!b) return;
+    if (b.dataset.k === 'del') { setValue(undefined); inp.value = ''; return; }
+    const v = parseInt(b.dataset.k, 10);
+    setValue(v); inp.value = String(v);
+    if (prefs.auto) selectPoint(sel + 1, false);
+  });
+  $('prev').addEventListener('click', () => selectPoint(sel - 1, finePointer));
+  $('next').addEventListener('click', () => selectPoint(sel + 1, finePointer));
+  $('name').addEventListener('input', () => { const m = cur(); m.name = $('name').value.slice(0, 60); touch(m); renderList(); save(); });
+  $('auto').addEventListener('change', () => { prefs.auto = $('auto').checked; savePrefs(); });
+  $('showIdx').addEventListener('change', () => { prefs.showIdx = $('showIdx').checked; savePrefs(); paint(); });
+
+  arm($('clear'), 'Confirmar: limpar os 30 pontos', () => {
+    const m = cur(), old = Object.assign({}, m.vals), oldUpd = m.updated;
+    m.vals = {}; touch(m); selectPoint(1, false); renderList(); save();
+    toast('Valores limpos.', 'Anular', () => { m.vals = old; m.updated = Math.max(oldUpd, now()); selectPoint(sel, false); renderList(); save(); });
+  });
+
+  /* ---------- lista ---------- */
+  $('search').addEventListener('input', renderList);
+  $('list').addEventListener('click', (e) => {
+    const b = e.target.closest('.item'); if (!b) return;
+    db.activeId = b.dataset.id; sel = 1; renderAll(); save(); goTab('matriz');
+  });
+  $('new').addEventListener('click', () => {
+    if (countLive() >= MAXM) return;
+    addMatrix(); sel = 1; $('search').value = ''; renderAll(); save(); goTab('matriz'); $('name').focus();
+  });
+  $('dup').addEventListener('click', () => {
+    if (countLive() >= MAXM) return;
+    const m = cur();
+    addMatrix(((m.name.trim() || 'Sem nome') + ' (cópia)').slice(0, 60), Object.assign({}, m.vals));
+    sel = 1; renderAll(); save(); toast('Matriz duplicada.');
+  });
+  arm($('del'), 'Confirmar: apagar', () => {
+    const m = cur(), copy = JSON.parse(JSON.stringify(m)), t = now();
+    db.matrices[m.id] = { id: m.id, deleted: t, updated: t };
+    ensureActive(); sel = 1; renderAll(); save();
+    toast('Matriz apagada.', 'Anular', () => { copy.updated = Math.max(copy.updated, now()); db.matrices[copy.id] = copy; db.activeId = copy.id; sel = 1; renderAll(); save(); });
+  });
+
+  /* ---------- ficheiros ---------- */
+  $('res').addEventListener('change', () => { prefs.res = parseInt($('res').value, 10); savePrefs(); });
+  $('withName').addEventListener('change', () => { prefs.withName = $('withName').checked; savePrefs(); });
+  $('png').addEventListener('click', () => exportImage('png'));
+  $('svg').addEventListener('click', () => exportImage('svg'));
+  $('backup').addEventListener('click', backup);
+
+  /* ---------- separadores (telemóvel) ---------- */
+  function goTab(t) {
+    prefs.tab = t; savePrefs();
+    $('app').dataset.tab = t;
+    document.querySelectorAll('.nav button').forEach((b) => { if (b.dataset.go === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  document.querySelector('.nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) { goTab(b.dataset.go); window.scrollTo(0, 0); } });
+
+  /* ---------- tema ---------- */
+  const THEME_ICON = {
+    auto: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+    light: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+  };
+  const THEME_NAME = { auto: 'automático', light: 'claro', dark: 'escuro' };
+  function applyTheme() {
+    if (prefs.theme === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', prefs.theme);
+    $('theme').innerHTML = THEME_ICON[prefs.theme];
+    $('theme').setAttribute('aria-label', 'Tema: ' + THEME_NAME[prefs.theme] + '. Tocar para mudar.');
+  }
+  $('theme').addEventListener('click', () => {
+    prefs.theme = { auto: 'light', light: 'dark', dark: 'auto' }[prefs.theme];
+    savePrefs(); applyTheme();
+  });
+
+  /* =========================================================
+     ARRANQUE
+     ========================================================= */
+  load();
+  applyTheme();
+  $('auto').checked = prefs.auto; $('showIdx').checked = prefs.showIdx;
+  $('res').value = String(prefs.res); $('withName').checked = prefs.withName;
+  $('undoImport').hidden = !readJson(KEY_UNDO);
+  goTab(prefs.tab);
+  renderAll();
+
+  // Pede ao navegador para não apagar os dados quando faltar espaço.
+  const where = $('where');
+  where.textContent = 'As matrizes ficam guardadas só neste aparelho e funcionam sem internet.';
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().then((ok) => {
+      where.textContent += ok ? ' O navegador confirmou que não as apaga sozinho.' : ' Faz cópias de segurança com regularidade.';
+    }).catch(() => {});
+  }
+
+  // Funcionamento sem internet (service worker). Avisa quando há versão nova.
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) toast('Há uma versão nova da app.', 'Recarregar', () => { flush(); location.reload(); }, 30000);
+    });
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+
+  // Só para os testes automáticos: expõe a geometria, sem efeito no uso normal.
+  window.__matriz = { PTS, LOC };
+})();
+</script>
+</body>
+</html>
